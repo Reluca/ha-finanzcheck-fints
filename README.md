@@ -22,7 +22,7 @@ Die Verbindung zur Bank wird immer geprüft. In Netzen, die TLS aufbrechen (z. B
 
 ## Abruf
 - Taste **Jetzt abrufen**: holt und importiert.
-- Dienst `finanzcheck_fints.fetch`: `days` (1 bis 400), `dry_run` (Standard `true`).
+- Dienst `finanzcheck_fints.fetch`: `days` (1 bis 400), `dry_run` (Standard `true`), `notify` (Standard `true`; `false` unterdrückt die Benachrichtigungen, das nutzt FinanzCheck für die Taste im Reiter Import).
 - Zeitgesteuert (aus, 6, 12 oder 24 Stunden). Verlangt die Bank dabei eine Freigabe, bricht der Lauf ab und meldet das.
 - Zeiträume über 90 Tage können eine Freigabe verlangen.
 

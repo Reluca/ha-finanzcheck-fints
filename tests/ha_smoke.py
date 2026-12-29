@@ -144,6 +144,15 @@ async def main(source: str) -> None:
     states = {s.entity_id: s.state for s in hass.states.async_all()}
     check("ok" in states.values() and any(e.startswith("button.") for e in states), f"Entitäten vorhanden {sorted(states)}")
 
+    from homeassistant.components import persistent_notification as pn
+
+    notes = pn._async_get_or_create_notifications(hass)
+    notes.clear()
+    await hass.services.async_call(dom, "fetch", {"notify": False}, blocking=True, return_response=True)
+    check(not notes, "notify: false erzeugt keine Benachrichtigung")
+    await hass.services.async_call(dom, "fetch", {}, blocking=True, return_response=True)
+    check(bool(notes), "ohne Angabe kommt die Benachrichtigung")
+
     button = next(e for e in states if e.startswith("button."))
     await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
     check(calls[-1]["dry_run"] is False, "Taste holt echt ab")

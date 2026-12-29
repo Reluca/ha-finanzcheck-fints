@@ -147,6 +147,10 @@
         "dry_run": {
           "name": "Dry run",
           "description": "Only check, write nothing to FinanzCheck."
+        },
+        "notify": {
+          "name": "Notification",
+          "description": "Show the result as a Home Assistant notification."
         }
       }
     }

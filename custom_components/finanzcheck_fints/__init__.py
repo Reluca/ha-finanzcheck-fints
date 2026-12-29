@@ -32,6 +32,7 @@ FETCH_SCHEMA = vol.Schema({
     vol.Optional("entry_id"): cv.string,
     vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=400)),
     vol.Optional("dry_run", default=True): cv.boolean,
+    vol.Optional("notify", default=True): cv.boolean,  # False: der Aufrufer zeigt das Ergebnis selbst
 })
 
 TEXTS = {
@@ -144,7 +145,7 @@ class Manager:
         self.hass.config_entries.async_update_entry(self.entry, data=data)
         self.ask_for_pin()
 
-    def _run_bank(self, pin: str, days: int, wait: bool):
+    def _run_bank(self, pin: str, days: int, wait: bool, notify: bool):
         """Im Executor-Thread: anmelden, abrufen, Sitzungszustand zurückgeben."""
         cfg = self.entry.data
         state = bytes.fromhex(self.data["client"]) if self.data.get("client") else None
@@ -157,13 +158,15 @@ class Manager:
         @callback
         def _waiting() -> None:
             self.set_state("waiting_approval")
-            self.notify(texts(self.hass)["approve"])
+            if notify:
+                self.notify(texts(self.hass)["approve"])
 
         accounts, unsupported = collect(bank, cfg[CONF_ACCOUNTS], days, dt_util.now().date(), wait,
                                         lambda: self.hass.loop.call_soon_threadsafe(_waiting))
         return accounts, unsupported, bank.state().hex()
 
-    async def async_fetch(self, days: int | None = None, dry_run: bool = False, interactive: bool = True) -> dict:
+    async def async_fetch(self, days: int | None = None, dry_run: bool = False, interactive: bool = True,
+                          notify: bool = True) -> dict:
         text = texts(self.hass)
         if self.lock.locked():
             raise HomeAssistantError("Ein Abruf läuft bereits / a fetch is already running")
@@ -179,7 +182,7 @@ class Manager:
             self.set_state("running")
             try:
                 accounts, unsupported, client = await self.hass.async_add_executor_job(
-                    self._run_bank, pin, days or self.entry.options.get(CONF_DAYS, DEFAULT_DAYS), interactive)
+                    self._run_bank, pin, days or self.entry.options.get(CONF_DAYS, DEFAULT_DAYS), interactive, notify)
                 self.data["client"] = client
                 await self.store.async_save(self.data)
                 result = await self.hass.services.async_call(
@@ -195,7 +198,8 @@ class Manager:
                     await self._discard_pin()
                 else:
                     self.set_state("approval_required" if err.code.startswith("approval") else "error")
-                self.notify(message)
+                if notify:
+                    self.notify(message)
                 raise HomeAssistantError(f"{message} [{err.code} {err.detail}]".strip()) from None
             except Exception:
                 self.set_state("error")
@@ -208,7 +212,7 @@ class Manager:
                 message += text["unknown"].format(konten=", ".join(result["unbekannte_konten"]))
             if unsupported:
                 message += text["unsupported"].format(konten=", ".join(unsupported))
-            if interactive or result.get("neu") or result.get("unbekannte_konten"):
+            if notify and (interactive or result.get("neu") or result.get("unbekannte_konten")):
                 self.notify(message)
             return {**result, "nicht_geliefert": unsupported}
 
@@ -236,7 +240,7 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
             entries = [e for e in entries if e.entry_id == call.data["entry_id"]]
         if len(entries) != 1:
             raise HomeAssistantError("Bitte genau einen Bankzugang wählen (entry_id) / choose one entry")
-        return await entries[0].runtime_data.async_fetch(call.data.get("days"), call.data["dry_run"])
+        return await entries[0].runtime_data.async_fetch(call.data.get("days"), call.data["dry_run"], notify=call.data["notify"])
 
     hass.services.async_register(DOMAIN, "fetch", fetch, schema=FETCH_SCHEMA, supports_response=SupportsResponse.OPTIONAL)
     return True
