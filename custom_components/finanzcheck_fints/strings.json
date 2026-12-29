@@ -27,7 +27,7 @@
       },
       "accounts": {
         "title": "Accounts",
-        "description": "Accounts are shown with the last 4 characters of the IBAN. FinanzCheck needs the IBAN as account number.",
+        "description": "FinanzCheck needs the IBAN as account number.",
         "data": {
           "accounts": "Accounts to fetch"
         }
@@ -67,6 +67,12 @@
   "options": {
     "step": {
       "init": {
+        "menu_options": {
+          "settings": "Fetching and PIN",
+          "accounts": "Choose accounts"
+        }
+      },
+      "settings": {
         "description": "Default (off): the PIN stays in memory only and is asked once after every restart. On: the PIN is stored encrypted. The key is kept in Home Assistant, so this only protects against casual reading, not against anyone with all files or a readable backup. Encrypt your backups with a password.",
         "data": {
           "store_pin": "Store PIN encrypted",
@@ -74,11 +80,32 @@
           "days": "Period in days",
           "set_balances": "Set balances in FinanzCheck",
           "pin": "PIN (empty = unchanged)"
+        },
+        "title": "Fetching and PIN"
+      },
+      "choose": {
+        "title": "Choose accounts",
+        "description": "Only selected accounts are fetched.",
+        "data": {
+          "accounts": "Accounts to fetch"
         }
       }
     },
     "error": {
-      "pin_needed": "Enter the PIN to store it."
+      "pin_needed": "Enter the PIN to store it.",
+      "no_account": "Please choose at least one account."
+    },
+    "progress": {
+      "login": "Connecting to the bank. If your banking app asks for an approval, confirm it."
+    },
+    "abort": {
+      "pin_needed": "Enter the PIN first (Settings > Repairs).",
+      "pin": "Login rejected. Careful: several failed attempts lock the access.",
+      "locked": "Access temporarily locked.",
+      "connection": "No secure connection to the bank (not reachable or invalid certificate, e.g. caused by a proxy).",
+      "approval_timeout": "No approval received.",
+      "registration": "The bank does not know the registration number (9078).",
+      "bank": "Error while accessing the bank."
     }
   },
   "issues": {

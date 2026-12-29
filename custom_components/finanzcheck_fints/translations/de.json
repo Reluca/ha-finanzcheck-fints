@@ -27,7 +27,7 @@
       },
       "accounts": {
         "title": "Konten",
-        "description": "Konten werden mit den letzten 4 Stellen der IBAN angezeigt. In FinanzCheck muss die IBAN als Kontonummer eingetragen sein.",
+        "description": "In FinanzCheck muss die IBAN als Kontonummer eingetragen sein.",
         "data": {
           "accounts": "Abzurufende Konten"
         }
@@ -67,6 +67,12 @@
   "options": {
     "step": {
       "init": {
+        "menu_options": {
+          "settings": "Abruf und PIN",
+          "accounts": "Konten wählen"
+        }
+      },
+      "settings": {
         "description": "Standard (aus): Die PIN bleibt nur im Arbeitsspeicher und wird nach jedem Neustart einmal abgefragt. Ein: Die PIN wird verschlüsselt gespeichert. Der Schlüssel liegt in Home Assistant, das schützt nur vor zufälligem Mitlesen, nicht vor jemandem mit allen Dateien oder einem lesbaren Backup. Verschlüssele deine Backups mit einem Passwort.",
         "data": {
           "store_pin": "PIN verschlüsselt speichern",
@@ -74,11 +80,32 @@
           "days": "Zeitraum in Tagen",
           "set_balances": "Kontostände in FinanzCheck setzen",
           "pin": "PIN (leer = unverändert)"
+        },
+        "title": "Abruf und PIN"
+      },
+      "choose": {
+        "title": "Konten wählen",
+        "description": "Nur gewählte Konten werden abgerufen.",
+        "data": {
+          "accounts": "Abzurufende Konten"
         }
       }
     },
     "error": {
-      "pin_needed": "Zum Speichern bitte die PIN eingeben."
+      "pin_needed": "Zum Speichern bitte die PIN eingeben.",
+      "no_account": "Bitte mindestens ein Konto wählen."
+    },
+    "progress": {
+      "login": "Verbindung zur Bank. Falls deine Banking-App eine Freigabe anfragt, bestätige sie."
+    },
+    "abort": {
+      "pin_needed": "Zuerst die PIN eingeben (Einstellungen > Reparaturen).",
+      "pin": "Anmeldung abgelehnt. Vorsicht: Mehrere Fehlversuche sperren den Zugang.",
+      "locked": "Zugang vorübergehend gesperrt.",
+      "connection": "Keine sichere Verbindung zur Bank (nicht erreichbar oder Zertifikat ungültig, etwa durch einen Proxy).",
+      "approval_timeout": "Keine Freigabe erhalten.",
+      "registration": "Die Bank kennt die Registrierungsnummer nicht (9078).",
+      "bank": "Fehler beim Zugriff auf die Bank."
     }
   },
   "issues": {

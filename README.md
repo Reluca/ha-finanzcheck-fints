@@ -20,6 +20,9 @@ Add-on zu FinanzCheck: ruft Kontoumsätze und Salden per FinTS ab (nur Lesen, ke
 ## Netzwerk
 Die Verbindung zur Bank wird immer geprüft. In Netzen, die TLS aufbrechen (z. B. Firmen-Proxy), schlägt sie fehl. Dort keine PIN eingeben und die Prüfung nicht abschalten.
 
+## Konten
+Die Auswahl zeigt die volle IBAN und, falls die Bank ihn liefert, den Kontonamen. Ändern unter Konfigurieren > **Konten wählen** (die PIN muss dafür eingegeben sein).
+
 ## Abruf
 - Taste **Jetzt abrufen**: holt und importiert.
 - Dienst `finanzcheck_fints.fetch`: `days` (1 bis 400), `dry_run` (Standard `true`), `notify` (Standard `true`; `false` unterdrückt die Benachrichtigungen, das nutzt FinanzCheck für die Taste im Reiter Import).

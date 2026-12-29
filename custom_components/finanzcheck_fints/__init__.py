@@ -40,7 +40,7 @@ TEXTS = {
         "title": "FinanzCheck FinTS",
         "approve": "Bitte gib den Abruf jetzt in deiner Banking-App frei.",
         "done": "Abruf fertig: {neu} neue Umsätze, {dup} bereits vorhanden.",
-        "unknown": " Nicht in FinanzCheck angelegt (Kontonummer fehlt): {konten}.",
+        "unknown": " Nicht in FinanzCheck angelegt (Kontonummer fehlt): {konten}. Die volle IBAN steht im Fenster beim Abruf im Reiter Import.",
         "unsupported": " Von der Bank nicht geliefert: {konten}.",
         "approval_required": "Die Bank verlangt eine Freigabe. Bitte den Abruf von Hand starten.",
         "approval_timeout": "Keine Freigabe erhalten. Bitte den Abruf erneut starten.",
@@ -55,7 +55,7 @@ TEXTS = {
         "title": "FinanzCheck FinTS",
         "approve": "Please approve the request in your banking app now.",
         "done": "Fetch finished: {neu} new transactions, {dup} already present.",
-        "unknown": " Not set up in FinanzCheck (account number missing): {konten}.",
+        "unknown": " Not set up in FinanzCheck (account number missing): {konten}. The full IBAN is shown in the window when fetching from the Import tab.",
         "unsupported": " Not delivered by the bank: {konten}.",
         "approval_required": "The bank requires an approval. Please start the fetch manually.",
         "approval_timeout": "No approval received. Please start the fetch again.",
@@ -145,8 +145,7 @@ class Manager:
         self.hass.config_entries.async_update_entry(self.entry, data=data)
         self.ask_for_pin()
 
-    def _run_bank(self, pin: str, days: int, wait: bool, notify: bool):
-        """Im Executor-Thread: anmelden, abrufen, Sitzungszustand zurückgeben."""
+    def _make_bank(self, pin: str) -> Bank:
         cfg = self.entry.data
         state = bytes.fromhex(self.data["client"]) if self.data.get("client") else None
         bank = Bank(cfg[CONF_BLZ], cfg[CONF_USER], pin, cfg[CONF_URL], cfg[CONF_PRODUCT_ID], state)
@@ -154,6 +153,34 @@ class Manager:
             bank.tan_mechanisms()
         bank.select_mechanism(cfg[CONF_MECHANISM])
         bank.select_medium(cfg.get(CONF_MEDIUM))
+        return bank
+
+    async def async_list_accounts(self) -> tuple[list[dict], dict[str, str]]:
+        """Alle Konten des Zugangs für die Optionen. Wirft BankError; bei abgelehnter PIN wird sie verworfen."""
+        pin = pins(self.hass)[self.entry.entry_id]
+
+        def _list():
+            bank = self._make_bank(pin)
+            with bank.session(wait=True):
+                accounts = bank.accounts()
+            names = bank.account_names()
+            return accounts, names, bank.state().hex()
+
+        async with self.lock:
+            try:
+                accounts, names, client = await self.hass.async_add_executor_job(_list)
+            except BankError as err:
+                if err.code in ("pin", "locked"):
+                    await self._discard_pin()
+                raise
+            self.data["client"] = client
+            await self.store.async_save(self.data)
+        return accounts, names
+
+    def _run_bank(self, pin: str, days: int, wait: bool, notify: bool):
+        """Im Executor-Thread: anmelden, abrufen, Sitzungszustand zurückgeben."""
+        cfg = self.entry.data
+        bank = self._make_bank(pin)
 
         @callback
         def _waiting() -> None:

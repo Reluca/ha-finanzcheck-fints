@@ -136,6 +136,13 @@ class Abruf(unittest.TestCase):
         self.assertEqual((missing, out[0]["transactions"], "balance" in out[0]), (["…0001"], [], False))
 
 
+class Anzeige(unittest.TestCase):
+    def test_label_and_names(self):
+        self.assertEqual(bank.account_label(ACC, {ACC["iban"]: "Giro"}), "DE00 1234 5678 0000 0000 01 (Giro)")
+        self.assertEqual(bank.account_label(ACC, {}), "DE00 1234 5678 0000 0000 01")
+        self.assertEqual(make().account_names(), {})  # Bank liefert keine Namen: kein Fehler
+
+
 class Ablage(unittest.TestCase):
     def test_encrypt(self):
         from cryptography.fernet import Fernet
@@ -150,7 +157,7 @@ class Ablage(unittest.TestCase):
 class Bibliothek(unittest.TestCase):
     def test_used_methods_exist(self):
         for name in ("fetch_tan_mechanisms", "get_tan_mechanisms", "set_tan_mechanism", "is_tan_media_required", "get_tan_media",
-                     "get_sepa_accounts", "get_balance", "get_transactions", "send_tan", "deconstruct", "add_response_callback"):
+                     "get_sepa_accounts", "get_balance", "get_transactions", "send_tan", "deconstruct", "add_response_callback", "get_information"):
             self.assertTrue(callable(getattr(FinTS3PinTanClient, name)), name)
         client = FinTS3PinTanClient("12345678", "u", "p", "https://x", product_id="id")
         client.add_response_callback(lambda s, r: None)

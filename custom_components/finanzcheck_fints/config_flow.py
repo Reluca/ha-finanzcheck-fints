@@ -12,7 +12,7 @@ from homeassistant.helpers.selector import (
 )
 
 from . import pins, vault
-from .bank import Bank, BankError
+from .bank import Bank, BankError, account_label
 from .const import (
     CONF_ACCOUNTS, CONF_BLZ, CONF_DAYS, CONF_INTERVAL, CONF_MECHANISM, CONF_MEDIUM, CONF_PIN, CONF_PIN_ENC,
     CONF_PRODUCT_ID, CONF_SET_BALANCES, CONF_STORE_PIN, CONF_URL, CONF_USER, DEFAULT_DAYS, DEFAULT_URL, DOMAIN, INTERVALS,
@@ -44,6 +44,7 @@ class FintsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._mechanisms: dict[str, str] = {}
         self._media: list[str] = []
         self._accounts: list[dict] = []
+        self._names: dict[str, str] = {}
 
     @staticmethod
     @callback
@@ -127,12 +128,13 @@ class FintsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._bank.select_medium(self._data.get(CONF_MEDIUM))
             with self._bank.session(wait=True):
                 self._accounts = self._bank.accounts()
+            self._names = self._bank.account_names()
 
         return await self._progress("login", _login, "accounts")
 
     async def async_step_accounts(self, user_input=None):
         errors = {}
-        labels = {a["iban"]: f"…{a['iban'][-4:]}" for a in self._accounts}
+        labels = {a["iban"]: account_label(a, self._names) for a in self._accounts}
         if user_input is not None:
             chosen = user_input[CONF_ACCOUNTS]
             if chosen:
@@ -156,7 +158,52 @@ class FintsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class FintsOptionsFlow(config_entries.OptionsFlow):
+    def __init__(self) -> None:
+        self._task = None
+        self._error: str | None = None
+        self._accounts: list[dict] = []
+        self._names: dict[str, str] = {}
+
     async def async_step_init(self, user_input=None):
+        return self.async_show_menu(step_id="init", menu_options=["settings", "accounts"])
+
+    async def async_step_accounts(self, user_input=None):
+        """Konten nachträglich wählen: dafür wird die Kontoliste neu bei der Bank geholt."""
+        manager = getattr(self.config_entry, "runtime_data", None)
+        if manager is None or self.config_entry.entry_id not in pins(self.hass):
+            return self.async_abort(reason="pin_needed")
+        if self._task is None:
+            async def _load() -> None:
+                self._accounts, self._names = await manager.async_list_accounts()
+
+            self._task = self.hass.async_create_task(_load())
+        if not self._task.done():
+            return self.async_show_progress(step_id="accounts", progress_action="login", progress_task=self._task)
+        try:
+            self._task.result()
+        except BankError as err:
+            self._error = err.code
+            return self.async_show_progress_done(next_step_id="failed")
+        return self.async_show_progress_done(next_step_id="choose")
+
+    async def async_step_failed(self, user_input=None):
+        return self.async_abort(reason=self._error if self._error in ("pin", "locked", "connection", "approval_timeout", "registration") else "bank")
+
+    async def async_step_choose(self, user_input=None):
+        entry = self.config_entry
+        errors = {}
+        if user_input is not None:
+            chosen = [a for a in self._accounts if a["iban"] in user_input[CONF_ACCOUNTS]]
+            if chosen:
+                self.hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ACCOUNTS: chosen})
+                return self.async_create_entry(title="", data=dict(entry.options))
+            errors["base"] = "no_account"
+        labels = {a["iban"]: account_label(a, self._names) for a in self._accounts}
+        current = [a["iban"] for a in entry.data[CONF_ACCOUNTS] if a["iban"] in labels]
+        return self.async_show_form(step_id="choose", errors=errors, data_schema=vol.Schema({
+            vol.Required(CONF_ACCOUNTS, default=current): cv.multi_select(labels)}))
+
+    async def async_step_settings(self, user_input=None):
         entry = self.config_entry
         errors = {}
         if user_input is not None:
@@ -179,4 +226,4 @@ class FintsOptionsFlow(config_entries.OptionsFlow):
                 return self.async_create_entry(title="", data=user_input)
         fields = behaviour_fields(dict(entry.options))
         fields[vol.Optional(CONF_PIN)] = PASSWORD
-        return self.async_show_form(step_id="init", errors=errors, data_schema=vol.Schema(fields))
+        return self.async_show_form(step_id="settings", errors=errors, data_schema=vol.Schema(fields))

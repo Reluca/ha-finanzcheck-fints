@@ -45,6 +45,9 @@ def fake_client_class():
         def set_tan_mechanism(self, m):
             pass
 
+        def get_information(self):
+            return {"accounts": [{"iban": IBAN, "product_name": "Girokonto"}]}
+
         def is_tan_media_required(self):
             return False
 
@@ -111,6 +114,21 @@ async def drive(hass, result, inputs):
     return result
 
 
+async def settings_form(hass, entry, choice="settings"):
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    return await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": choice})
+
+
+async def accounts_form(hass, entry):
+    result = await settings_form(hass, entry, "accounts")
+    for _ in range(10):
+        if result["type"] not in ("progress", "progress_done"):
+            break
+        await hass.async_block_till_done()
+        result = await hass.config_entries.options.async_configure(result["flow_id"])
+    return result
+
+
 async def main(source: str) -> None:
     faulthandler.dump_traceback_later(80, exit=True)
     config = tempfile.mkdtemp()
@@ -153,6 +171,14 @@ async def main(source: str) -> None:
     await hass.services.async_call(dom, "fetch", {}, blocking=True, return_response=True)
     check(bool(notes), "ohne Angabe kommt die Benachrichtigung")
 
+    form = await accounts_form(hass, entry)
+    check(form["type"] == "form" and form["step_id"] == "choose", f"Kontoauswahl in den Optionen ({form.get('step_id', form.get('reason'))})")
+    empty = await hass.config_entries.options.async_configure(form["flow_id"], {"accounts": []})
+    check(empty.get("errors") == {"base": "no_account"}, "ohne Konto wird abgelehnt")
+    done = await hass.config_entries.options.async_configure(form["flow_id"], {"accounts": [IBAN]})
+    check(done["type"] == "create_entry" and [a["iban"] for a in entry.data["accounts"]] == [IBAN], "Kontoauswahl gespeichert")
+    await hass.async_block_till_done()
+
     button = next(e for e in states if e.startswith("button."))
     await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
     check(calls[-1]["dry_run"] is False, "Taste holt echt ab")
@@ -173,7 +199,7 @@ async def main(source: str) -> None:
     done = await manager.async_configure(form["flow_id"], {"pin": "12345"})
     check(done["type"] == "create_entry" and entry.runtime_data.state == "idle", "PIN über Reparatur eingegeben")
 
-    opts = await hass.config_entries.options.async_init(entry.entry_id)
+    opts = await settings_form(hass, entry)
     await hass.config_entries.options.async_configure(opts["flow_id"], {"store_pin": True, "interval": "24", "days": 30, "set_balances": True})
     await hass.async_block_till_done()
     check(bool(entry.data.get("pin_encrypted")) and "12345" not in entry.data["pin_encrypted"], "PIN verschlüsselt gespeichert")
@@ -200,10 +226,10 @@ async def main(source: str) -> None:
     await entry.runtime_data.async_scheduled()
     check(len(calls) == before, "kein automatischer neuer Versuch")
 
-    opts = await hass.config_entries.options.async_init(entry.entry_id)
+    opts = await settings_form(hass, entry)
     again = await hass.config_entries.options.async_configure(opts["flow_id"], {"store_pin": True, "interval": "0", "days": 30, "set_balances": False})
     check(again["type"] == "form" and again["errors"] == {"pin": "pin_needed"}, "Speichern ohne PIN wird abgelehnt")
-    opts = await hass.config_entries.options.async_init(entry.entry_id)
+    opts = await settings_form(hass, entry)
     await hass.config_entries.options.async_configure(opts["flow_id"], {"store_pin": True, "interval": "0", "days": 30, "set_balances": False, "pin": "12345"})
     await hass.async_block_till_done()
     check(entry.runtime_data.data.get("rejected") is False and bool(entry.data.get("pin_encrypted")), "neue PIN in den Optionen hebt die Sperre auf")

@@ -138,6 +138,14 @@ class Bank:
         found = self._confirm(self.client.get_sepa_accounts(), wait, on_approval)
         return [dict(a._asdict()) for a in found if a.iban]
 
+    def account_names(self) -> dict[str, str]:
+        """Kontoname je IBAN, soweit die Bank ihn liefert (nur für die Auswahl)."""
+        try:
+            info = self.client.get_information()["accounts"]
+            return {a["iban"]: str(a["product_name"]) for a in info if a.get("iban") and a.get("product_name")}
+        except Exception:  # noqa: BLE001 - Namen sind nur Zugabe
+            return {}
+
     def balance(self, account: dict[str, Any], wait: bool, on_approval=None) -> float | None:
         try:
             result = self._confirm(self.client.get_balance(SEPAAccount(**account)), wait, on_approval)
@@ -155,6 +163,13 @@ class Bank:
     def state(self) -> bytes:
         """Systemkennung und Bankparameter für den nächsten Lauf (ohne PIN). Danach den Client nicht mehr benutzen."""
         return self.client.deconstruct(including_private=True)
+
+
+def account_label(account: dict[str, Any], names: dict[str, str]) -> str:
+    """Volle IBAN (Unterkonten enden oft gleich), dazu der Kontoname."""
+    iban = account["iban"]
+    text = " ".join(iban[i:i + 4] for i in range(0, len(iban), 4))
+    return f"{text} ({names[iban]})" if names.get(iban) else text
 
 
 def collect(bank: Bank, accounts: list[dict[str, Any]], days: int, today: datetime.date, wait: bool,
