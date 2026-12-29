@@ -35,7 +35,7 @@ Die Verbindung zur Bank wird immer geprüft. In Netzen, die TLS aufbrechen (z. B
 Bankleitzahl, Anmeldename, Registrierungsnummer und ausgewählte Konten im Konfigurationseintrag; Systemkennung und Bankparameter in `.storage`. Diese Dateien sind in Backups enthalten.
 
 ## Bekannte Einschränkung
-Home Assistant bringt eine eigene Integration `fints` mit, die `fints` 3.1.0 verlangt. Dieses Add-on braucht 5.0.1. Beide gleichzeitig zu nutzen ist nicht geprüft und kann zu Störungen führen.
+Home Assistant bringt eine eigene Integration `fints` mit, die `fints` 3.1.0 verlangt. Dieses Add-on braucht 5.0.1. Beide gleichzeitig zu nutzen ist nicht geprüft und kann zu Störungen führen. Deshalb schlägt auch die Prüfung `hassfest` in diesem Repo fehl. Wer die eingebaute Integration `fints` nutzt, sollte dieses Add-on nicht installieren.
 
 ## Tests
 `python -X utf8 -I tests/test_bank.py` (Bank-Logik, simulierte Bank). `tests/ha_smoke.py` läuft in einem Home-Assistant-Container.
