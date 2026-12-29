@@ -1,0 +1,19 @@
+{
+  "domain": "finanzcheck_fints",
+  "name": "FinanzCheck FinTS",
+  "after_dependencies": [
+    "finanzcheck"
+  ],
+  "codeowners": [
+    "@Reluca"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Reluca/ha-finanzcheck-fints",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Reluca/ha-finanzcheck-fints/issues",
+  "requirements": [
+    "fints==5.0.1"
+  ],
+  "version": "0.1.0"
+}

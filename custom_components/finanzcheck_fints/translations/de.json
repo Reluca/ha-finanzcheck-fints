@@ -1,0 +1,154 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bankzugang",
+        "description": "Nur Lesen, keine Überweisungen. Du brauchst eine eigene FinTS-Registrierungsnummer.",
+        "data": {
+          "blz": "Bankleitzahl",
+          "user": "Anmeldename / NetKey",
+          "pin": "PIN",
+          "url": "FinTS-Adresse",
+          "product_id": "Registrierungsnummer"
+        }
+      },
+      "mechanism": {
+        "title": "TAN-Verfahren",
+        "description": "Wähle ein Verfahren mit Freigabe in der App.",
+        "data": {
+          "tan_mechanism": "Verfahren"
+        }
+      },
+      "medium": {
+        "title": "TAN-Medium",
+        "data": {
+          "tan_medium": "Medium"
+        }
+      },
+      "accounts": {
+        "title": "Konten",
+        "description": "Konten werden mit den letzten 4 Stellen der IBAN angezeigt. In FinanzCheck muss die IBAN als Kontonummer eingetragen sein.",
+        "data": {
+          "accounts": "Abzurufende Konten"
+        }
+      },
+      "behaviour": {
+        "title": "Abruf und PIN",
+        "description": "Standard (aus): Die PIN bleibt nur im Arbeitsspeicher und wird nach jedem Neustart einmal abgefragt. Ein: Die PIN wird verschlüsselt gespeichert. Der Schlüssel liegt in Home Assistant, das schützt nur vor zufälligem Mitlesen, nicht vor jemandem mit allen Dateien oder einem lesbaren Backup. Verschlüssele deine Backups mit einem Passwort.",
+        "data": {
+          "store_pin": "PIN verschlüsselt speichern",
+          "interval": "Zeitgesteuerter Abruf",
+          "days": "Zeitraum in Tagen",
+          "set_balances": "Kontostände in FinanzCheck setzen"
+        }
+      }
+    },
+    "progress": {
+      "connect": "Verbindung zur Bank. Falls deine Banking-App eine Freigabe anfragt, bestätige sie.",
+      "media": "Verbindung zur Bank. Falls deine Banking-App eine Freigabe anfragt, bestätige sie.",
+      "login": "Verbindung zur Bank. Falls deine Banking-App eine Freigabe anfragt, bestätige sie."
+    },
+    "error": {
+      "registration": "Die Bank kennt die Registrierungsnummer nicht (9078).",
+      "pin": "Anmeldung abgelehnt. Vorsicht: Mehrere Fehlversuche sperren den Zugang.",
+      "locked": "Zugang vorübergehend gesperrt.",
+      "approval_timeout": "Keine Freigabe erhalten.",
+      "approval_required": "Freigabe erforderlich.",
+      "tan_unsupported": "Nur die Freigabe in der App wird unterstützt.",
+      "connection": "Keine sichere Verbindung zur Bank (nicht erreichbar oder Zertifikat ungültig, etwa durch einen Proxy).",
+      "bank": "Fehler beim Zugriff auf die Bank.",
+      "https_required": "Die Adresse muss HTTPS verwenden.",
+      "no_account": "Bitte mindestens ein Konto wählen."
+    },
+    "abort": {
+      "already_configured": "Dieser Zugang ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Standard (aus): Die PIN bleibt nur im Arbeitsspeicher und wird nach jedem Neustart einmal abgefragt. Ein: Die PIN wird verschlüsselt gespeichert. Der Schlüssel liegt in Home Assistant, das schützt nur vor zufälligem Mitlesen, nicht vor jemandem mit allen Dateien oder einem lesbaren Backup. Verschlüssele deine Backups mit einem Passwort.",
+        "data": {
+          "store_pin": "PIN verschlüsselt speichern",
+          "interval": "Zeitgesteuerter Abruf",
+          "days": "Zeitraum in Tagen",
+          "set_balances": "Kontostände in FinanzCheck setzen",
+          "pin": "PIN (leer = unverändert)"
+        }
+      }
+    },
+    "error": {
+      "pin_needed": "Zum Speichern bitte die PIN eingeben."
+    }
+  },
+  "issues": {
+    "pin_required": {
+      "title": "PIN eingeben: {name}",
+      "fix_flow": {
+        "step": {
+          "pin": {
+            "title": "PIN eingeben",
+            "description": "Die PIN für {name} wird gebraucht, bevor Umsätze abgerufen werden können.",
+            "data": {
+              "pin": "PIN"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Der Eintrag ist nicht geladen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "fetch": {
+        "name": "Jetzt abrufen"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Bereit",
+          "running": "Abruf läuft",
+          "waiting_approval": "Wartet auf Freigabe",
+          "ok": "OK",
+          "pin_required": "PIN fehlt",
+          "approval_required": "Freigabe nötig",
+          "error": "Fehler"
+        }
+      }
+    }
+  },
+  "selector": {
+    "interval": {
+      "options": {
+        "0": "Nur von Hand",
+        "6": "Alle 6 Stunden",
+        "12": "Alle 12 Stunden",
+        "24": "Täglich"
+      }
+    }
+  },
+  "services": {
+    "fetch": {
+      "name": "Umsätze abrufen",
+      "description": "Ruft Umsätze und Salden ab und übergibt sie an FinanzCheck (Standard: Probelauf).",
+      "fields": {
+        "entry_id": {
+          "name": "Bankzugang",
+          "description": "Nur nötig bei mehreren Zugängen."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Zeitraum rückwirkend. Über 90 Tage kann eine Freigabe nötig sein."
+        },
+        "dry_run": {
+          "name": "Probelauf",
+          "description": "Nur prüfen, nichts in FinanzCheck schreiben."
+        }
+      }
+    }
+  }
+}

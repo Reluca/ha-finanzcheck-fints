@@ -1,0 +1,154 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bank access",
+        "description": "Read only, no transfers. You need your own FinTS registration number.",
+        "data": {
+          "blz": "Bank code",
+          "user": "User name / NetKey",
+          "pin": "PIN",
+          "url": "FinTS address",
+          "product_id": "Registration number"
+        }
+      },
+      "mechanism": {
+        "title": "TAN method",
+        "description": "Choose a method with approval in the app.",
+        "data": {
+          "tan_mechanism": "Method"
+        }
+      },
+      "medium": {
+        "title": "TAN medium",
+        "data": {
+          "tan_medium": "Medium"
+        }
+      },
+      "accounts": {
+        "title": "Accounts",
+        "description": "Accounts are shown with the last 4 characters of the IBAN. FinanzCheck needs the IBAN as account number.",
+        "data": {
+          "accounts": "Accounts to fetch"
+        }
+      },
+      "behaviour": {
+        "title": "Fetching and PIN",
+        "description": "Default (off): the PIN stays in memory only and is asked once after every restart. On: the PIN is stored encrypted. The key is kept in Home Assistant, so this only protects against casual reading, not against anyone with all files or a readable backup. Encrypt your backups with a password.",
+        "data": {
+          "store_pin": "Store PIN encrypted",
+          "interval": "Scheduled fetch",
+          "days": "Period in days",
+          "set_balances": "Set balances in FinanzCheck"
+        }
+      }
+    },
+    "progress": {
+      "connect": "Connecting to the bank. If your banking app asks for an approval, confirm it.",
+      "media": "Connecting to the bank. If your banking app asks for an approval, confirm it.",
+      "login": "Connecting to the bank. If your banking app asks for an approval, confirm it."
+    },
+    "error": {
+      "registration": "The bank does not know the registration number (9078).",
+      "pin": "Login rejected. Careful: several failed attempts lock the access.",
+      "locked": "Access temporarily locked.",
+      "approval_timeout": "No approval received.",
+      "approval_required": "Approval required.",
+      "tan_unsupported": "Only app approval is supported.",
+      "connection": "No secure connection to the bank (not reachable or invalid certificate, e.g. caused by a proxy).",
+      "bank": "Error while accessing the bank.",
+      "https_required": "The address must use HTTPS.",
+      "no_account": "Please choose at least one account."
+    },
+    "abort": {
+      "already_configured": "This access is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Default (off): the PIN stays in memory only and is asked once after every restart. On: the PIN is stored encrypted. The key is kept in Home Assistant, so this only protects against casual reading, not against anyone with all files or a readable backup. Encrypt your backups with a password.",
+        "data": {
+          "store_pin": "Store PIN encrypted",
+          "interval": "Scheduled fetch",
+          "days": "Period in days",
+          "set_balances": "Set balances in FinanzCheck",
+          "pin": "PIN (empty = unchanged)"
+        }
+      }
+    },
+    "error": {
+      "pin_needed": "Enter the PIN to store it."
+    }
+  },
+  "issues": {
+    "pin_required": {
+      "title": "Enter PIN: {name}",
+      "fix_flow": {
+        "step": {
+          "pin": {
+            "title": "Enter PIN",
+            "description": "The PIN for {name} is needed before transactions can be fetched.",
+            "data": {
+              "pin": "PIN"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "The entry is not loaded."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "fetch": {
+        "name": "Fetch now"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Ready",
+          "running": "Fetching",
+          "waiting_approval": "Waiting for approval",
+          "ok": "OK",
+          "pin_required": "PIN missing",
+          "approval_required": "Approval needed",
+          "error": "Error"
+        }
+      }
+    }
+  },
+  "selector": {
+    "interval": {
+      "options": {
+        "0": "Manual only",
+        "6": "Every 6 hours",
+        "12": "Every 12 hours",
+        "24": "Daily"
+      }
+    }
+  },
+  "services": {
+    "fetch": {
+      "name": "Fetch transactions",
+      "description": "Fetches transactions and balances and passes them to FinanzCheck (dry run by default).",
+      "fields": {
+        "entry_id": {
+          "name": "Bank access",
+          "description": "Only needed with several accesses."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Period back. More than 90 days may need an approval."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only check, write nothing to FinanzCheck."
+        }
+      }
+    }
+  }
+}
